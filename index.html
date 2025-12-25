@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f6f7f9" />
+  <title>Putz-App – Heute</title>
+  <link rel="manifest" href="./manifest.json" />
+
+  <style>
+    :root{
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.08);
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+
+      --accent: #2563eb;         /* Blau */
+      --accent-soft: rgba(37, 99, 235, 0.10);
+
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.10);
+
+      --tap: 48px;
+    }
+
+    *{ box-sizing: border-box; }
+    html, body{ height: 100%; }
+    body{
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container{
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 14px 28px;
+    }
+
+    .header{
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: linear-gradient(to bottom, var(--bg) 70%, rgba(246,247,249,0));
+      padding: 14px 0 10px;
+      backdrop-filter: blur(6px);
+    }
+
+    .title-row{
+      display:flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1{
+      font-size: 22px;
+      line-height: 1.2;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .sub{
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 6px;
+      display:flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row{ display:flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn{
+      height: var(--tap);
+      padding: 0 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .btn.primary{
+      border-color: transparent;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.danger{
+      border-color: rgba(239,68,68,0.25);
+      background: rgba(239,68,68,0.08);
+      color: #991b1b;
+    }
+
+    .section{
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.65);
+      box-shadow: 0 2px 16px rgba(15,23,42,0.04);
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .section > summary{
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 14px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .section > summary::-webkit-details-marker{ display:none; }
+
+    .section-title{
+      display:flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .section-title strong{
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      display:flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .section-title span{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill{
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(37,99,235,0.18);
+      white-space: nowrap;
+    }
+
+    .tasks{
+      padding: 0 12px 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .task{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: 0 10px 26px rgba(15,23,42,0.06);
+      min-height: var(--tap);
+    }
+
+    .task input[type="checkbox"]{
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+
+    .task-main{
+      display:flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .task-main .name{
+      font-size: 14px;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .task-main .meta{
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .task.done{
+      opacity: 0.65;
+    }
+
+    .task.done .name{
+      text-decoration: line-through;
+      text-decoration-color: rgba(15,23,42,0.25);
+    }
+
+    .footer-note{
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 14px;
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,0.92);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+      max-width: min(520px, calc(100% - 20px));
+    }
+    .toast.show{ opacity: 1; }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="title-row">
+        <h1>Heute</h1>
+        <div class="btn-row">
+          <button class="btn" id="btnExport">Export</button>
+          <button class="btn" id="btnImport">Import</button>
+          <button class="btn danger" id="btnResetDay" title="Häkchen für heute löschen">Reset</button>
+        </div>
+      </div>
+      <div class="sub">
+        <div id="todayLabel">—</div>
+        <div id="syncLabel">Speicher: lokal</div>
+      </div>
+    </div>
+
+    <div id="app"></div>
+
+    <div class="footer-note">
+      Lokal gespeichert (IndexedDB). Export empfohlen vor Handywechsel.
+    </div>
+  </div>
+
+  <input id="fileImport" type="file" accept="application/json" style="display:none" />
+  <div id="toast" class="toast"></div>
+
+<script>
+/* ---------------------------
+   1) Tasks (dein Wochenplan)
+----------------------------*/
+const DAILY_SECTIONS = [
+  {
+    id: "daily-bath",
+    title: "🛁 Badezimmer",
+    subtitle: "Täglich",
+    tasks: [
+      { id: "bath-wc",    label: "🚽 WC" },
+      { id: "bath-sink",  label: "🧼 Waschbecken" },
+      { id: "bath-mirror",label: "🪞 Spiegel" },
+      { id: "bath-floor", label: "🧹 Mini-Bodencheck" }
+    ]
+  },
+  {
+    id: "daily-kitchen",
+    title: "🍽️ Küche",
+    subtitle: "Täglich",
+    tasks: [
+      { id: "k-dishes",     label: "🍽️ Geschirr" },
+      { id: "k-declutter",  label: "✨ Fläche freiräumen" },
+      { id: "k-counter",    label: "🧽 Arbeitsflächen" },
+      { id: "k-fronts",     label: "🧴 Gerätefronten" },
+      { id: "k-stove",      label: "🍳 Herd" },
+      { id: "k-sink",       label: "🚰 Spülbecken" },
+      { id: "k-towel",      label: "🧻 Geschirrtuch" },
+      { id: "k-trash",      label: "🗑️ Müll (falls nötig)" }
+    ]
+  },
+  {
+    id: "daily-living",
+    title: "🛋️ Wohnbereich",
+    subtitle: "Täglich",
+    tasks: [
+      { id: "l-dust",   label: "🌬️ Staub" },
+      { id: "l-throws", label: "🛏️ Kissen/Decken richten" }
+    ]
+  },
+  {
+    id: "daily-general",
+    title: "🏠 Allgemein",
+    subtitle: "Täglich",
+    tasks: [
+      { id: "g-robot", label: "🤖 Roboter Wasser auffüllen" },
+      { id: "g-laundry", label: "👚 Wäsche starten" }
+    ]
+  }
+];
+
+// Wochentags-Aufgaben: wir rendern nur die passende(n) Sektion(en) für heute.
+const WEEKLY_BY_WEEKDAY = {
+  // 0 Sonntag, 1 Montag, ...
+  1: [{
+    id: "weekly-mon",
+    title: "🍽️ Küche – Weekly",
+    subtitle: "Montag",
+    tasks: [
+      { id: "mon-cloths", label: "🧽 Spüllappen/Handtücher" },
+      { id: "mon-appliances-dust", label: "🧴 Geräte abstauben" },
+      { id: "mon-chairs", label: "🪑 Stühle" },
+      { id: "mon-windows", label: "🪟 Fenster" },
+      { id: "mon-lights", label: "💡 Leuchtkörper" },
+      { id: "mon-switches", label: "🔘 Lichtschalter" },
+      { id: "mon-expired", label: "🧀 Abgelaufene Lebensmittel" },
+      { id: "mon-backsplash", label: "🧽 Rückwand" }
+    ]
+  }],
+  2: [{
+    id: "weekly-tue",
+    title: "🏠 Zimmer Tag – Batch",
+    subtitle: "Dienstag",
+    tasks: [
+      { id: "tue-dust", label: "🌬️ Staub" },
+      { id: "tue-surfaces", label: "🧽 Oberflächen" },
+      { id: "tue-beds", label: "🛏️ Betten richten" },
+      { id: "tue-vacuum", label: "🧹 Saugen" },
+      { id: "tue-iron", label: "👚 Bügeln (falls vorhanden)" }
+    ]
+  }],
+  3: [{
+    id: "weekly-wed",
+    title: "🛁 Badezimmer – gründlich",
+    subtitle: "Mittwoch",
+    tasks: [
+      { id: "wed-wc", label: "🚽 WC" },
+      { id: "wed-sink", label: "🧼 Waschbecken" },
+      { id: "wed-tub", label: "🛁 Badewanne" },
+      { id: "wed-mirror", label: "🪞 Spiegel" },
+      { id: "wed-surfaces", label: "✨ Oberflächen" },
+      { id: "wed-towels", label: "🧺 Badetücher" },
+      { id: "wed-bin", label: "🗑️ Mülleimer" },
+      { id: "wed-floor", label: "🧹 Boden" },
+      { id: "wed-curtain", label: "🚿 Duschvorhang (falls nötig)" },
+      { id: "wed-optional", label: "🧴 Spiegelschrank / Waschmaschine / Tumbler / Waschmittelboxen (optional)" }
+    ]
+  }],
+  4: [{
+    id: "weekly-thu",
+    title: "🛏️ Bettwäsche",
+    subtitle: "Donnerstag",
+    tasks: [
+      { id: "thu-bedding-bedroom", label: "🛏️ Schlafzimmer" },
+      { id: "thu-bedding-kids", label: "🛏️ Kinderzimmer" }
+    ]
+  }],
+  5: [{
+    id: "weekly-fri",
+    title: "🏠 Ganzes Haus – Batch",
+    subtitle: "Freitag",
+    tasks: [
+      { id: "fri-dust", label: "🌬️ Staub" },
+      { id: "fri-glass", label: "🪞 Glas/Spiegel" },
+      { id: "fri-surfaces", label: "🧽 Oberflächen" },
+      { id: "fri-tv", label: "📺 Monitore/TV" },
+      { id: "fri-wardrobe", label: "🧥 Garderobe + Schuhschrank außen" },
+      { id: "fri-bath-mini", label: "🛁 Badezimmer (Daily-Set)" },
+      { id: "fri-vacuum", label: "🧹 Saugen (Zimmer + Flur)" },
+      { id: "fri-mop", label: "🧼 Böden wischen (Zimmer + Flur)" }
+    ]
+  }],
+  6: [{
+    id: "weekly-sat",
+    title: "🧽 Mini-Deep-Clean",
+    subtitle: "Samstag (nur 1 Punkt)",
+    tasks: [
+      { id: "sat-one", label: "🧴 1 Punkt wählen (z. B. Kühlschrankfach / Waschmaschine / Kaffeemaschine …)" }
+    ]
+  }],
+  0: [{
+    id: "weekly-sun",
+    title: "☁️ Sonntag",
+    subtitle: "Leicht (nur Daily Tasks)",
+    tasks: [
+      { id: "sun-note", label: "✅ Nur Daily Tasks" }
+    ]
+  }]
+};
+
+function getISODateKey(d = new Date()){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,"0");
+  const day = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatDateLong(d = new Date()){
+  return d.toLocaleDateString("de-DE", { weekday:"short", year:"numeric", month:"2-digit", day:"2-digit" });
+}
+
+function formatTime(d){
+  return d.toLocaleTimeString("de-DE", { hour:"2-digit", minute:"2-digit" });
+}
+
+/* ---------------------------
+   2) IndexedDB (Option 3)
+   Stores:
+   - days: key = YYYY-MM-DD, value = { done: {taskId: true}, updatedAt }
+   - lastDone: key = taskId, value = { at, dateKey }
+   - meta: key = string, value = any (für Export/Import/Settings)
+----------------------------*/
+const DB_NAME = "putz_app_db";
+const DB_VER = 1;
+let db;
+
+function idbOpen(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      if (!d.objectStoreNames.contains("days")) d.createObjectStore("days");
+      if (!d.objectStoreNames.contains("lastDone")) d.createObjectStore("lastDone");
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function tx(store, mode="readonly"){
+  return db.transaction(store, mode).objectStore(store);
+}
+
+function idbGet(store, key){
+  return new Promise((resolve, reject) => {
+    const req = tx(store).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbSet(store, key, val){
+  return new Promise((resolve, reject) => {
+    const req = tx(store, "readwrite").put(val, key);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbDel(store, key){
+  return new Promise((resolve, reject) => {
+    const req = tx(store, "readwrite").delete(key);
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function idbGetAll(store){
+  return new Promise((resolve, reject) => {
+    const os = tx(store);
+    const out = [];
+    const req = os.openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return resolve(out);
+      out.push({ key: cursor.key, value: cursor.value });
+      cursor.continue();
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function loadDay(dateKey){
+  const rec = await idbGet("days", dateKey);
+  return rec || { done: {}, updatedAt: 0 };
+}
+
+async function saveDay(dateKey, dayRec){
+  dayRec.updatedAt = Date.now();
+  await idbSet("days", dateKey, dayRec);
+}
+
+async function setLastDone(taskId, dateKey){
+  await idbSet("lastDone", taskId, { at: Date.now(), dateKey });
+}
+
+async function getLastDone(taskId){
+  return await idbGet("lastDone", taskId); // {at, dateKey} | undefined
+}
+
+/* ---------------------------
+   3) Render
+----------------------------*/
+const state = {
+  today: new Date(),
+  dateKey: getISODateKey(new Date()),
+  dayRec: { done: {}, updatedAt: 0 },
+  sections: []
+};
+
+function buildSectionsForToday(){
+  const weekday = state.today.getDay();
+  const weeklySections = WEEKLY_BY_WEEKDAY[weekday] || [];
+  // Sonntag: weekly-sun ist nur Hinweis; Daily bleibt trotzdem sichtbar.
+  return [...DAILY_SECTIONS, ...weeklySections];
+}
+
+function countDone(tasks){
+  let done = 0;
+  for (const t of tasks){
+    if (state.dayRec.done[t.id]) done++;
+  }
+  return done;
+}
+
+async function render(){
+  state.sections = buildSectionsForToday();
+
+  document.getElementById("todayLabel").textContent = formatDateLong(state.today);
+
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  for (const sec of state.sections){
+    const doneCount = countDone(sec.tasks);
+    const total = sec.tasks.length;
+
+    const details = document.createElement("details");
+    details.className = "section";
+    details.open = true;
+
+    const summary = document.createElement("summary");
+    summary.innerHTML = `
+      <div class="section-title">
+        <strong>${sec.title}</strong>
+        <span>${sec.subtitle}</span>
+      </div>
+      <div class="pill">${doneCount}/${total}</div>
+    `;
+    details.appendChild(summary);
+
+    const tasksWrap = document.createElement("div");
+    tasksWrap.className = "tasks";
+
+    for (const task of sec.tasks){
+      const label = document.createElement("label");
+      label.className = "task";
+      const checked = !!state.dayRec.done[task.id];
+      if (checked) label.classList.add("done");
+
+      const last = await getLastDone(task.id);
+      let metaText = "zuletzt: —";
+      if (last?.at){
+        const dt = new Date(last.at);
+        const isToday = last.dateKey === state.dateKey;
+        metaText = isToday ? `zuletzt: heute ${formatTime(dt)}` : `zuletzt: ${last.dateKey} ${formatTime(dt)}`;
+      }
+
+      label.innerHTML = `
+        <input type="checkbox" ${checked ? "checked" : ""} data-task-id="${task.id}">
+        <div class="task-main">
+          <div class="name">${task.label}</div>
+          <div class="meta">${metaText}</div>
+        </div>
+      `;
+
+      const cb = label.querySelector('input[type="checkbox"]');
+      cb.addEventListener("change", async (e) => {
+        const id = e.target.dataset.taskId;
+        const isDone = e.target.checked;
+
+        state.dayRec.done[id] = isDone;
+        if (!isDone) delete state.dayRec.done[id];
+
+        await saveDay(state.dateKey, state.dayRec);
+        if (isDone) await setLastDone(id, state.dateKey);
+
+        toast(isDone ? "Erledigt gespeichert." : "Als offen gespeichert.");
+        await render(); // einfach und zuverlässig
+      });
+
+      tasksWrap.appendChild(label);
+    }
+
+    details.appendChild(tasksWrap);
+    app.appendChild(details);
+  }
+}
+
+/* ---------------------------
+   4) Export / Import / Reset
+----------------------------*/
+async function exportJSON(){
+  const days = await idbGetAll("days");
+  const lastDone = await idbGetAll("lastDone");
+  const meta = await idbGetAll("meta");
+
+  const payload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    days,
+    lastDone,
+    meta
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `putz-backup-${state.dateKey}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+
+  toast("Export erstellt.");
+}
+
+async function importJSON(file){
+  const text = await file.text();
+  let payload;
+  try{
+    payload = JSON.parse(text);
+  }catch{
+    toast("Import fehlgeschlagen: ungültige JSON.");
+    return;
+  }
+  if (!payload || !Array.isArray(payload.days) || !Array.isArray(payload.lastDone)){
+    toast("Import fehlgeschlagen: falsches Format.");
+    return;
+  }
+
+  // Import-Strategie: ERSETZEN / überschreiben pro Key
+  for (const item of payload.days){
+    await idbSet("days", item.key, item.value);
+  }
+  for (const item of payload.lastDone){
+    await idbSet("lastDone", item.key, item.value);
+  }
+  if (Array.isArray(payload.meta)){
+    for (const item of payload.meta){
+      await idbSet("meta", item.key, item.value);
+    }
+  }
+
+  toast("Import abgeschlossen.");
+  state.dayRec = await loadDay(state.dateKey);
+  await render();
+}
+
+async function resetToday(){
+  await idbDel("days", state.dateKey);
+  state.dayRec = await loadDay(state.dateKey);
+  toast("Heute zurückgesetzt.");
+  await render();
+}
+
+/* ---------------------------
+   5) Toast
+----------------------------*/
+let toastTimer;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* ---------------------------
+   6) Boot
+----------------------------*/
+async function main(){
+  db = await idbOpen();
+  state.dateKey = getISODateKey(state.today);
+  state.dayRec = await loadDay(state.dateKey);
+
+  document.getElementById("btnExport").addEventListener("click", exportJSON);
+  document.getElementById("btnImport").addEventListener("click", () => document.getElementById("fileImport").click());
+  document.getElementById("fileImport").addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if (f) importJSON(f);
+    e.target.value = "";
+  });
+  document.getElementById("btnResetDay").addEventListener("click", () => {
+    if (confirm("Heutige Häkchen wirklich löschen?")) resetToday();
+  });
+
+  await render();
+
+  // Service Worker (PWA)
+  if ("serviceWorker" in navigator){
+    try{
+      await navigator.serviceWorker.register("./sw.js");
+    }catch(e){
+      // egal, App läuft auch ohne SW
+    }
+  }
+}
+
+main();
+</script>
+</body>
+</html>
